@@ -543,10 +543,14 @@ class App:
 
         if obj == "asr.utf-8.stream" and isinstance(data, dict):
             delta = data.get("delta", "")
-            if delta:
-                self._asr_text += delta
-                print(delta, end="", flush=True)
-            if data.get("finish") is True:
+            finish = data.get("finish", False)
+            if delta and not finish:
+                # Intermediate result — show but don't accumulate
+                # (intermediate deltas overlap, not incremental)
+                print(f"\r[ASR] ... {delta}", end="", flush=True)
+            if finish:
+                # Final result — use delta as the complete text
+                self._asr_text = delta
                 print(f"\n[ASR] Complete: {self._asr_text}")
                 if self._asr_text.strip():
                     t = threading.Thread(
