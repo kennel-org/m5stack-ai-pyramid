@@ -1,0 +1,16 @@
+# Sensitive local configuration / 機密ローカル設定
+.env.local
+.env
+
+# Claude Code
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+
+# OS
+.DS_Store
