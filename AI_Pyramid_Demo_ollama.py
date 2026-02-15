@@ -296,7 +296,7 @@ def assert_ok(resp: Dict[str, Any]):
 
 # --- StackFlow setup messages ---
 
-def make_setup_kws(kws_text="HI PYRAMID") -> Dict[str, Any]:
+def make_setup_kws(kws_text="HI M FIVE") -> Dict[str, Any]:
     return {
         "request_id": new_request_id(),
         "work_id": "kws",
@@ -399,13 +399,13 @@ class App:
 
         mode = "ONLINE" if online else "OFFLINE"
 
-        # Prepare VOICEVOX wake sound ("はーい") — generate once, reuse from file
+        # Prepare VOICEVOX wake sound ("はい") — generate once, reuse from file
         if os.path.isfile(WAKE_WAV_PATH):
             self._wake_wav_ready = True
             print(f"[setup] Wake sound: {WAKE_WAV_PATH} (cached)")
         elif online:
             try:
-                wav = voicevox_speak("はーい", self.voicevox_url,
+                wav = voicevox_speak("はい", self.voicevox_url,
                                      self.socks_proxy, self.speaker_id)
                 if wav and len(wav) > 44:
                     # Convert to stereo 48kHz and save
@@ -545,12 +545,13 @@ class App:
             delta = data.get("delta", "")
             finish = data.get("finish", False)
             if delta and not finish:
-                # Intermediate result — show but don't accumulate
-                # (intermediate deltas overlap, not incremental)
+                # Intermediate result — keep latest as fallback
+                self._asr_text = delta
                 print(f"\r[ASR] ... {delta}", end="", flush=True)
             if finish:
-                # Final result — use delta as the complete text
-                self._asr_text = delta
+                # Final result — use delta if non-empty, otherwise keep last intermediate
+                if delta:
+                    self._asr_text = delta
                 print(f"\n[ASR] Complete: {self._asr_text}")
                 if self._asr_text.strip():
                     t = threading.Thread(
@@ -581,7 +582,7 @@ def main():
         description="AI Pyramid Japanese Voice Assistant (online/offline)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=10001)
-    ap.add_argument("--kws", default="HI PYRAMID")
+    ap.add_argument("--kws", default="HI M FIVE")
     # Online (external) settings
     ap.add_argument("--ollama-url",
                      default=os.environ.get("OLLAMA_URL", "http://localhost:11434"))
@@ -589,8 +590,8 @@ def main():
     ap.add_argument("--socks-proxy", default="socks5h://localhost:1055")
     ap.add_argument("--voicevox-url",
                      default=os.environ.get("VOICEVOX_URL", "http://localhost:50021"))
-    ap.add_argument("--speaker-id", type=int, default=0,
-                     help="VOICEVOX speaker ID (default: 0 = 四国めたん あまあま)")
+    ap.add_argument("--speaker-id", type=int, default=2,
+                     help="VOICEVOX speaker ID (default: 2 = 四国めたん ノーマル)")
     # Offline (local) settings
     ap.add_argument("--local-api-url", default="http://127.0.0.1:8000")
     ap.add_argument("--local-model", default="qwen2.5-0.5B-Int4-ax650")

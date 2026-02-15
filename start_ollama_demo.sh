@@ -7,8 +7,8 @@ LOG=/tmp/demo_ollama.log
 # Reset audio codec
 echo 1 > /sys/devices/platform/i2c-10/i2c-0/0-0018/es8311_debug/es8311_reset
 
-# Set DAC volume to 80%
-amixer set 'DAC VOLUME' 80% > /dev/null 2>&1
+# Set DAC volume to 60%
+amixer set 'DAC VOLUME' 60% > /dev/null 2>&1
 
 # Wait for tailscaled SOCKS5 proxy (max 60s)
 for i in $(seq 1 60); do

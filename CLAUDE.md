@@ -81,7 +81,7 @@ deb [arch=arm64 signed-by=/etc/apt/keyrings/StackFlow.gpg] https://repo.llm.m5st
 | `qwen2.5-0.5B-Int4-ax650` | LLM | 日本語品質不足 |
 | `qwen2.5-3B-Int4-ax650` | LLM | SDカード格納、日本語やや改善 |
 | `sense-voice-small-10s-ax650` | ASR | 多言語対応 (日本語OK) |
-| `kws-ax650` | KWS | NPUモデル、音声ウェイクワード未動作 (ボタンOK) |
+| `kws-ax650` | KWS | NPUモデル、ウェイクワード "HI M FIVE" 固定、threshold=0.4 |
 | `melotts-en-default-ax650` | TTS | 英語 |
 | `melotts-ja-jp-ax650` | TTS | 日本語 |
 | `melotts-zh-cn-ax650` | TTS | 中国語 |
@@ -144,15 +144,21 @@ inference = {
 - **アーキテクチャ**: リクエストごとにオンライン・オフラインを自動判定し切替。
   eth1のキャリア状態 (`/sys/class/net/eth1/carrier`) でネットワーク接続を判定。
 
+#### ウェイクワード
+- **キーワード**: "HI M FIVE" (NPUモデル `kws-ax650` に焼き込み済み、変更不可)
+- `kws` パラメータで渡すテキストはNPUモデルでは無視される
+- カスタムウェイクワードが必要な場合は `sherpa-onnx-kws-zipformer-gigaspeech` (CPU) への切替が必要
+- **threshold**: 0.4 (デフォルト0.9は騒がしい環境向け。静かな環境では0.4推奨)
+
 #### ウェイク音
-- **オンライン時**: VOICEVOX生成「はーい」(キャッシュ: `/usr/local/m5stack/bin/wake_haai.wav`、初回オンライン起動時に生成、以降再利用)
+- **オンライン時**: VOICEVOX生成「はい」(四国めたん ノーマル, speaker_id=2、キャッシュ: `/usr/local/m5stack/bin/wake_haai.wav`、初回オンライン起動時に生成、以降再利用)
 - **オフライン時**: デフォルトのStackFlowウェイク音 (`/opt/m5stack/data/audio/wakeup_en_us.wav`)
 - StackFlow内蔵の`enwake_audio`は無効化し、スクリプト側で`aplay`再生
 
 #### オンラインモード
-- **パイプライン**: KWS → ASR(SenseVoice, デバイス上) → **Ollama(ELYZA 8B, 外部サーバー)** → **VOICEVOX(四国めたん あまあま, 外部サーバー)** → スピーカー
+- **パイプライン**: KWS → ASR(SenseVoice, デバイス上) → **Ollama(ELYZA 8B, 外部サーバー)** → **VOICEVOX(四国めたん ノーマル, 外部サーバー)** → スピーカー
 - **LLM**: `dsasai/llama3-elyza-jp-8b` (`<OLLAMA_SERVER_FQDN>:11434`、SOCKS5プロキシ経由)
-- **TTS**: VOICEVOX (speaker_id=0) (`<OLLAMA_SERVER_FQDN>:50021`、SOCKS5プロキシ経由)
+- **TTS**: VOICEVOX (speaker_id=2, 四国めたん ノーマル) (`<OLLAMA_SERVER_FQDN>:50021`、SOCKS5プロキシ経由)
 - **オーディオ**: VOICEVOX WAV (モノラル 24kHz) → ffmpegでステレオ 48kHz変換 → `aplay -D plughw:0,0`
 
 #### オフラインモード (フォールバック)
@@ -192,7 +198,7 @@ inference = {
 
 - **スクリプト**: `/usr/local/m5stack/bin/start_ollama_demo.sh`
   - オーディオコーデック (ES8311) リセット
-  - DACボリュームを80%に設定
+  - DACボリュームを60%に設定
   - tailscaled SOCKS5プロキシ (port 1055) 待機 (最大60秒)
   - llm-sys (port 10001) 待機 (最大60秒)
   - `.env.local`を`set -a`で読み込み (全変数export)
@@ -200,8 +206,11 @@ inference = {
 - **エントリポイント**: `/etc/rc.local` から `start_ollama_demo.sh &` を呼び出し
 - **ロールバック**: `cp /etc/rc.local.bak.20260213 /etc/rc.local`
 
+## 解決済みの課題
+
+- **KWS音声ウェイクワード** (Issue #1): NPUモデル `kws-ax650` のウェイクワードは "HI M FIVE" 固定（モデルに焼き込み済み）。`kws` パラメータで渡すテキストはNPUモデルでは無視される。threshold=0.4に調整して解決。
+- **ASR重複出力** (Issue #2): ASRストリーミングで `finish=True` の `delta` が空になるケースがあった。最後の中間結果をフォールバックとして使用するように修正。
+
 ## 既知の課題
 
-- **KWS音声ウェイクワード未動作**: "HI PYRAMID"の音声トリガーが反応しない。ボタントリガーは正常動作。`kws-ax650` NPUモデルの対応キーワード範囲が不明。threshold=0.9が高すぎる可能性あり。
-- **ASR重複出力**: ASRが1回のセッションで認識テキストを2回出力することがある。LLMへの入力が重複する。
-- **ALSAデバイス選択**: `aplay -D default`はHDMI出力 (card 2) になるため、ES8311スピーカー (card 0) には`plughw:0,0`の明示指定が必要。VOICEVOX WAV (モノラル 24kHz) はffmpegでステレオ 48kHz変換が必要。
+- **ALSAデバイス選択** (Issue #3): `aplay -D default`はHDMI出力 (card 2) になるため、ES8311スピーカー (card 0) には`plughw:0,0`の明示指定が必要。VOICEVOX WAV (モノラル 24kHz) はffmpegでステレオ 48kHz変換が必要。
