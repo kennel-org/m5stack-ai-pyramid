@@ -29,8 +29,55 @@
   - 回避策: tailscaled内蔵のSOCKS5プロキシ (`localhost:1055`) を使用
   - HTTPプロキシも利用可能 (`localhost:1088`)
   - 例: `curl --proxy socks5h://localhost:1055 http://<OLLAMA_SERVER_FQDN>:11434/`
-- Wi-Fi NICなし → 有線LAN (eth1) のみ
+- 内蔵Wi-Fi NICなし (USB Wi-Fi子機の追加は可能)
 - `/dev/rfkill`なし
+
+## USB Wi-Fi (8821cu) 追加手順
+
+以下は Zenn 記事の手順を、このリポジトリで再現可能な形にしたもの。
+未完成記事のコメント補足 (`wpa_supplicant-wlan0.conf`) も反映済み。
+
+### 1) ドライバの事前確認
+
+```bash
+ssh root@<PYRAMID_TAILSCALE_IP> 'modinfo 8821cu >/dev/null && echo driver_ok || echo driver_missing'
+```
+
+`driver_missing` の場合は先に 8821cu ドライバを導入してから次へ進む。
+
+### 2) 適用 (このリポジトリのスクリプトを使用)
+
+```bash
+ssh root@<PYRAMID_TAILSCALE_IP>
+cd /usr/local/m5stack/bin
+# 事前にこのリポジトリの scripts/ を配置しておく
+sudo bash setup_usb_wifi_8821cu.sh --ssid "<SSID>" --psk "<PSK>" --iface wlan0
+```
+
+このスクリプトが行う処理:
+- `8821cu` モジュール確認・`modprobe`
+- `/etc/modules-load.d/8821cu.conf` 作成
+- `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` 作成
+- `/etc/systemd/system/wpa_supplicant@.service` 作成
+- `/etc/network/interfaces` に `allow-hotplug wlan0` / `iface wlan0 inet dhcp` を追記
+- `wpa_supplicant@wlan0.service` の有効化と起動
+
+### 3) 検証コマンド
+
+```bash
+lsmod | grep 8821cu
+systemctl status wpa_supplicant@wlan0.service --no-pager
+iw dev
+ip -4 addr show wlan0
+```
+
+### 4) ロールバック
+
+```bash
+sudo bash rollback_usb_wifi_8821cu.sh --iface wlan0 --backup-dir /var/backups/pyramid-usb-wifi/<timestamp>
+```
+
+`<timestamp>` は `setup_usb_wifi_8821cu.sh` の実行時に表示されるバックアップディレクトリを指定する。
 
 ## Tailscale設定
 
