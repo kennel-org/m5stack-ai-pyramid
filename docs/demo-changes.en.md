@@ -4,6 +4,12 @@
 `AI_Pyramid_Demo.py`, extended with Japanese language support, external service integration,
 and automatic online/offline switching.
 
+> **Where to find the original script**:
+> `AI_Pyramid_Demo.py` is included in the official firmware image distributed by M5Stack.
+> The image can be downloaded from [AI Pyramid Image Flashing — docs.m5stack.com](https://docs.m5stack.com/en/stackflow/ai_pyramid/image)
+> (inside the `.axp` ZIP as `rootfs_sparse.ext4` →
+> `/usr/local/m5stack/bin/AI_Pyramid_Demo.py`).
+
 ---
 
 ## Pipeline Comparison

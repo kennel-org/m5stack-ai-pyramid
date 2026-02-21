@@ -3,6 +3,12 @@
 `AI_Pyramid_Demo_ollama.py` は、M5Stack公式サンプル `AI_Pyramid_Demo.py` をベースに、
 日本語対応・外部サービス連携・オンライン/オフライン自動切替を追加した派生スクリプトです。
 
+> **オリジナルスクリプトの入手先**:
+> `AI_Pyramid_Demo.py` は M5Stack が配布する公式ファームウェアイメージに含まれています。
+> イメージは [AI Pyramid Image Flashing — docs.m5stack.com](https://docs.m5stack.com/en/stackflow/ai_pyramid/image)
+> からダウンロードできます (`.axp` ZIP 内の `rootfs_sparse.ext4` →
+> `/usr/local/m5stack/bin/AI_Pyramid_Demo.py`)。
+
 ---
 
 ## パイプラインの比較
