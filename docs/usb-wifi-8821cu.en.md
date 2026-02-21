@@ -14,7 +14,8 @@
 | Device | M5Stack AI Pyramid Pro |
 | OS | Ubuntu 22.04.5 LTS (arm64) |
 | Kernel | Linux 5.15.73 (Axera AX8850) |
-| Wi-Fi Dongle | TP-Link Archer T2UB (Realtek RTL8821CU) |
+| Wi-Fi Dongle Product Name | [TP-Link Archer T2UB Nano/A](https://www.tp-link.com/en/home-networking/adapter/archer-t2ub-nano/) |
+| Wi-Fi Dongle | TP-Link Archer T2UB Nano/A (Realtek RTL8821CU) |
 | USB ID | `0bda:c820` |
 | Build Machine | Ubuntu 22.04 x86_64 |
 | Driver Source | [morrownr/8821cu-20210916](https://github.com/morrownr/8821cu-20210916) |
@@ -42,7 +43,7 @@
 | Required | Notes |
 |----------|-------|
 | **Ethernet (LAN) cable** | **Wired LAN is required for the initial connection.** All access to the device must go over wired LAN until the Wi-Fi dongle setup is complete. Tailscale is not yet needed at this stage |
-| **USB Wi-Fi dongle** | Must use an RTL8821CU-based adapter (e.g. TP-Link Archer T2UB) |
+| **USB Wi-Fi dongle** | Must use an RTL8821CU-based adapter (e.g. TP-Link Archer T2UB Nano/A) |
 | **Build machine** | An x86_64 Ubuntu PC or server (used for cross-compilation) |
 | **Power adapter** | PD-capable DC 9V@3A (27W) or higher. The device will not start on DC 5V |
 
