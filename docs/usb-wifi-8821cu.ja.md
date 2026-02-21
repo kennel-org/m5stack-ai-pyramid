@@ -401,6 +401,3 @@ ssh root@<PYRAMID_TAILSCALE_IP> \
 本手順の基礎となる情報を公開してくださった **タカヲ さん (X: [@mongonta555](https://x.com/mongonta555))** に深く感謝いたします。
 
 > [M5Stack AI PyramidでUSB-WiFiを有効にする。(未完成)](https://zenn.dev/mongonta/articles/2f72bc9da2bec7)
-
-「未完成」と銘打ちながらも核心的な情報を共有いただいたおかげで、
-クロスコンパイル環境での完全な再現手順を確立することができました。

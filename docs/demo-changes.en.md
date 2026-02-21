@@ -1,7 +1,5 @@
 # AI_Pyramid_Demo_ollama.py — Changes from the Original
 
-> **Author**: [@kennel_org](https://x.com/kennel_org)
-
 `AI_Pyramid_Demo_ollama.py` is a derivative script based on the M5Stack official sample
 `AI_Pyramid_Demo.py`, extended with Japanese language support, external service integration,
 and automatic online/offline switching.

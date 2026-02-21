@@ -48,6 +48,8 @@ bash start_ollama_demo.sh
 - 日本語: `docs/demo-changes.ja.md`
 - English: `docs/demo-changes.en.md`
 
-## Credit
+## 謝辞 / Acknowledgements
 
 - Author: [@kennel_org](https://x.com/kennel_org)
+- USB Wi-Fi手順の元情報: タカヲさん [@mongonta555](https://x.com/mongonta555)
+  - https://zenn.dev/mongonta/articles/2f72bc9da2bec7

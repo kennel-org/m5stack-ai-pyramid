@@ -397,10 +397,6 @@ ssh root@<PYRAMID_TAILSCALE_IP> \
 
 ## Acknowledgements
 
-This guide would not exist without the pioneering work of **Takao-san (X: [@mongonta555](https://x.com/mongonta555))**, who published the original research:
+This guide is based on the pioneering work by **Takao-san (X: [@mongonta555](https://x.com/mongonta555))**.
 
 > [M5Stack AI PyramidでUSB-WiFiを有効にする。(未完成)](https://zenn.dev/mongonta/articles/2f72bc9da2bec7)
-
-Even though the article is marked as a work-in-progress, the key insights it contained were
-exactly what was needed to establish a fully reproducible cross-compilation workflow.
-Thank you, Takao-san!
