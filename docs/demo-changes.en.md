@@ -28,8 +28,14 @@ and automatic online/offline switching.
 | **External API** | Ollama server with `dsasai/llama3-elyza-jp-8b` (or any model) | Must be reachable via Tailscale |
 | **External API** | VOICEVOX engine (speaker_id=2: Shikoku Metan Normal) | Same |
 | **On-device** | Tailscale in userspace networking mode, SOCKS5 proxy at `localhost:1055` | Required — `/dev/net/tun` is absent on this device |
-| **Env var** | `OLLAMA_URL` — Ollama server URL | Set in `.env.local`, sourced with `set -a` |
+| **Env var** | `OLLAMA_URL` — Ollama server URL | Set in `/usr/local/m5stack/bin/.env.local`, sourced with `set -a` |
 | **Env var** | `VOICEVOX_URL` — VOICEVOX server URL | Same |
+
+Minimal `.env.local` example:
+```sh
+OLLAMA_URL=http://<OLLAMA_SERVER_TAILSCALE_IP>:11434
+VOICEVOX_URL=http://<VOICEVOX_SERVER_TAILSCALE_IP>:50021
+```
 
 ### Offline Mode
 
@@ -44,8 +50,9 @@ and automatic online/offline switching.
 | Type | Package | Purpose |
 |------|---------|---------|
 | **apt** | `ffmpeg` | Convert VOICEVOX WAV (mono 24 kHz) to stereo 48 kHz |
-| **apt** | `aplay` (`alsa-utils`) | Audio playback |
-| **pip** | `pysocks` | SOCKS5 proxy support for `requests` |
+| **apt** | `alsa-utils` (`aplay`, `amixer`) | Audio playback and volume control (used by `start_ollama_demo.sh`) |
+| **apt** | `iproute2` (`ss`) | Port readiness check (used by `start_ollama_demo.sh`) |
+| **pip** | `pysocks` | SOCKS5 socket transport (`import socks` used directly) |
 
 ---
 
@@ -136,7 +143,7 @@ Since the check runs on every request, the system automatically switches to offl
 next request if the network is disconnected mid-session.
 
 **Fallback behavior**:
-1. No carrier on eth1 → entire session goes offline
+1. No carrier on eth1 → that request is handled offline; the next request re-checks, so the system returns online automatically once connectivity is restored
 2. Ollama connection failure → falls back to local LLM
 3. VOICEVOX failure → falls back to MeloTTS
 
@@ -153,14 +160,14 @@ def make_setup_llm(kws_work_id, asr_work_id):
 
 **After**: Direct HTTP call using the OpenAI-compatible API
 - **Online**: Ollama external server → via SOCKS5 proxy (`socks5h://localhost:1055`)
-- **Offline**: Local OpenAI-compatible API (`http://127.0.0.1:8000/v1/`)
+- **Offline**: Local OpenAI-compatible API (base URL: `http://127.0.0.1:8000`; `/v1/chat/completions` is appended by the script)
 
 This allows using a high-performance external LLM while automatically falling back to local
 inference when the network is unavailable.
 
 ---
 
-### 5. TTS Changed to Direct HTTP Call
+### 5. TTS Changed from ZMQ Auto-Pipeline to Direct Calls (HTTP + TCP)
 
 **Original**: MeloTTS (English) via ZMQ (LLM output automatically routed to TTS)
 ```python
@@ -247,10 +254,47 @@ sourcing `.env.local` with `set -a`.
 
 1. Reset the ES8311 audio codec
 2. Set DAC volume to 60%
-3. Wait for the tailscaled SOCKS5 proxy (port 1055) to come up (up to 60 seconds)
-4. Wait for llm-sys (port 10001) to come up (up to 60 seconds)
+3. Wait for the tailscaled SOCKS5 proxy (port 1055) to come up (up to 60 seconds; continues regardless on timeout)
+4. Wait for llm-sys (port 10001) to come up (up to 60 seconds; continues regardless on timeout)
 5. Source `.env.local` with `set -a` (exports all variables)
 6. Start `AI_Pyramid_Demo_ollama.py`, logging output to `/tmp/demo_ollama.log`
+
+---
+
+## How to Run and Verify
+
+### Manual Run (for debugging)
+
+```sh
+cd /usr/local/m5stack/bin
+set -a && source .env.local && set +a
+python3 AI_Pyramid_Demo_ollama.py
+```
+
+### Via Auto-Start Script
+
+```sh
+bash /usr/local/m5stack/bin/start_ollama_demo.sh
+```
+
+### Log Monitoring
+
+```sh
+tail -f /tmp/demo_ollama.log
+```
+
+### Health Checks
+
+```sh
+# Verify StackFlow services are listening
+ss -lntp | grep -E '10001|8000'
+
+# Verify Tailscale SOCKS5 proxy is up
+ss -lntp | grep 1055
+
+# Verify audio device (card 0 = ES8311 should appear)
+aplay -l
+```
 
 ---
 

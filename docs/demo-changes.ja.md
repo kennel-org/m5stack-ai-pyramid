@@ -28,8 +28,14 @@
 | **外部API** | Ollama サーバー (`dsasai/llama3-elyza-jp-8b` または任意のモデル) | Tailscale ネットワーク上に配置 |
 | **外部API** | VOICEVOX エンジン (speaker_id=2: 四国めたん ノーマル) | 同上 |
 | **デバイス側** | Tailscale (userspace networking モード、SOCKS5 proxy `localhost:1055`) | `/dev/net/tun` 不在のため必須 |
-| **環境変数** | `OLLAMA_URL` — OllamaサーバーURL | `.env.local` に記載し `set -a` で読み込む |
+| **環境変数** | `OLLAMA_URL` — OllamaサーバーURL | `/usr/local/m5stack/bin/.env.local` に記載し `set -a` で読み込む |
 | **環境変数** | `VOICEVOX_URL` — VOICEVOXサーバーURL | 同上 |
+
+`.env.local` の最小構成例:
+```sh
+OLLAMA_URL=http://<OLLAMA_SERVER_TAILSCALE_IP>:11434
+VOICEVOX_URL=http://<VOICEVOX_SERVER_TAILSCALE_IP>:50021
+```
 
 ### オフラインモード
 
@@ -44,8 +50,9 @@
 | 種別 | パッケージ | 用途 |
 |------|-----------|------|
 | **apt** | `ffmpeg` | VOICEVOX WAV (モノラル24kHz) → ステレオ48kHz変換 |
-| **apt** | `aplay` (`alsa-utils`) | オーディオ再生 |
-| **pip** | `pysocks` | SOCKS5プロキシサポート (`requests` の SOCKS5 拡張) |
+| **apt** | `alsa-utils` (`aplay`, `amixer`) | オーディオ再生・ボリューム設定 (`start_ollama_demo.sh` が使用) |
+| **apt** | `iproute2` (`ss`) | ポート待機確認 (`start_ollama_demo.sh` が使用) |
+| **pip** | `pysocks` | SOCKS5ソケットトランスポート (`import socks` で直接使用) |
 
 ---
 
@@ -134,7 +141,7 @@ def check_network_available() -> bool:
 リクエストごとに判定するため、ネットワークが途中で切断された場合でも次のリクエストから自動的にオフラインモードに切り替わります。
 
 **フォールバック動作**:
-1. ネットワーク断 → 全体オフラインモード
+1. ネットワーク断 → そのリクエストをオフラインで処理。次のリクエストで再チェックするため、ネットワーク復帰後は自動的にオンラインへ戻る
 2. Ollamaへの接続失敗 → ローカルLLMにフォールバック
 3. VOICEVOX失敗 → MeloTTSにフォールバック
 
@@ -151,13 +158,13 @@ def make_setup_llm(kws_work_id, asr_work_id):
 
 **変更後**: HTTP (OpenAI互換API) で直接呼び出し
 - **オンライン**: Ollama外部サーバー → SOCKS5プロキシ (`socks5h://localhost:1055`) 経由
-- **オフライン**: ローカルOpenAI互換API (`http://127.0.0.1:8000/v1/`)
+- **オフライン**: ローカルOpenAI互換API (ベースURL: `http://127.0.0.1:8000`、`/v1/chat/completions` はスクリプトが付加)
 
 これにより、外部の高性能LLMを利用しながら、ネットワーク断時は自動でローカルにフォールバックできます。
 
 ---
 
-### 5. TTSをHTTP直接呼び出しに変更
+### 5. TTSをZMQ自動ルーティングから直接呼び出しに変更 (HTTP + TCP)
 
 **オリジナル**: MeloTTS英語をZMQ経由で使用 (LLMの出力が自動的にTTSへルーティング)
 ```python
@@ -240,10 +247,49 @@ t.start()
 
 1. ES8311オーディオコーデックのリセット
 2. DACボリュームを60%に設定
-3. tailscaled SOCKS5プロキシ (port 1055) が起動するまで待機 (最大60秒)
-4. llm-sys (port 10001) が起動するまで待機 (最大60秒)
+3. tailscaled SOCKS5プロキシ (port 1055) が起動するまで待機 (最大60秒、タイムアウト後も続行)
+4. llm-sys (port 10001) が起動するまで待機 (最大60秒、タイムアウト後も続行)
 5. `.env.local` を `set -a` で読み込み (全変数をexport)
 6. `AI_Pyramid_Demo_ollama.py` を起動、ログを `/tmp/demo_ollama.log` に出力
+
+---
+
+## 実行・確認方法
+
+### 手動実行
+
+```sh
+# デバイス上で直接実行 (デバッグ用)
+cd /usr/local/m5stack/bin
+set -a && source .env.local && set +a
+python3 AI_Pyramid_Demo_ollama.py
+```
+
+### 自動起動経由
+
+```sh
+# rc.local から呼び出されるが、手動でも実行可能
+bash /usr/local/m5stack/bin/start_ollama_demo.sh
+```
+
+### ログ確認
+
+```sh
+tail -f /tmp/demo_ollama.log
+```
+
+### 動作確認
+
+```sh
+# StackFlowサービスが起動しているか
+ss -lntp | grep -E '10001|8000'
+
+# Tailscale SOCKS5プロキシが起動しているか
+ss -lntp | grep 1055
+
+# オーディオデバイスの確認 (card 0 = ES8311 が表示されること)
+aplay -l
+```
 
 ---
 
