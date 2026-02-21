@@ -1,0 +1,211 @@
+# AI_Pyramid_Demo_ollama.py — オリジナルからの変更点
+
+`AI_Pyramid_Demo_ollama.py` は、M5Stack公式サンプル `AI_Pyramid_Demo.py` をベースに、
+日本語対応・外部サービス連携・オンライン/オフライン自動切替を追加した派生スクリプトです。
+
+---
+
+## パイプラインの比較
+
+| 項目 | オリジナル (`AI_Pyramid_Demo.py`) | 本スクリプト (`AI_Pyramid_Demo_ollama.py`) |
+|------|----------------------------------|------------------------------------------|
+| **言語** | 英語のみ | 日本語 (オンライン・オフライン両方) |
+| **KWS** | `kws-ax650` NPU | 同左 |
+| **ウェイクワード** | `"HI PYRAMID"` (CLIで変更可) | `"HI M FIVE"` (NPU焼き込み固定・変更不可) |
+| **ASR** | `sense-voice-small-10s-ax650` | 同左 |
+| **LLM (オンライン)** | *(なし)* | Ollama 外部サーバー (SOCKS5プロキシ経由) |
+| **LLM (オフライン)** | `qwen2.5-0.5B-Int4-ax650` (StackFlow ZMQ) | `qwen2.5-0.5B-Int4-ax650` (OpenAI互換API) |
+| **TTS (オンライン)** | *(なし)* | VOICEVOX (SOCKS5プロキシ経由、WAV再生) |
+| **TTS (オフライン)** | `melotts-en-default-ax650` (英語、ZMQ) | `melotts-ja-jp-ax650` (日本語、TCP直接) |
+| **接続方式** | 全てStackFlow ZMQ内部パイプライン | KWS・ASRのみStackFlow / LLM・TTSはHTTP直接呼び出し |
+| **自動起動** | rc.local直接 | `start_ollama_demo.sh` 経由 |
+
+---
+
+## 変更点詳細
+
+### 1. ウェイクワードの変更
+
+**オリジナル**:
+```python
+def make_setup_kws(kws_text="HI PYRAMID") -> Dict[str, Any]:
+    ...
+    "kws": kws_text,
+```
+CLIオプション `--kws` で変更可能。
+
+**変更後**:
+```python
+def make_setup_kws(kws_text="HI M FIVE") -> Dict[str, Any]:
+    ...
+    "kws": kws_text,
+```
+デフォルトを `"HI M FIVE"` に変更。ただし `kws-ax650` NPUモデルはウェイクワードが焼き込み済みのため、
+`kws` パラメータで渡したテキストはNPUモデルでは無視される。実効的なウェイクワードは常に `"HI M FIVE"` 固定。
+
+---
+
+### 2. ウェイク音の変更
+
+**オリジナル**:
+```python
+"enwake_audio": True,   # StackFlow内蔵ウェイク音を使用
+```
+
+**変更後**:
+```python
+"enwake_audio": False,  # StackFlow内蔵ウェイク音を無効化 (スクリプト側で制御)
+```
+
+スクリプト側でウェイク音を制御することで、オンライン/オフラインで異なる音を使い分けます:
+
+| 状態 | ウェイク音 | 生成方法 |
+|------|-----------|---------|
+| オンライン (初回) | VOICEVOX「はい」(四国めたん ノーマル) | VOICEVOXで生成し `wake_haai.wav` にキャッシュ |
+| オンライン (2回目以降) | `wake_haai.wav` (キャッシュ) | ファイル再生 |
+| オフライン | `wakeup_en_us.wav` (StackFlowデフォルト) | ファイル再生 |
+
+再生は `aplay -D plughw:0,0` で直接ES8311スピーカーに出力 (HDMIではなくオンボードDAC)。
+
+---
+
+### 3. オンライン/オフライン自動切替
+
+オリジナルには存在しない機能。`eth1` のキャリア状態でネットワーク接続を判定します:
+
+```python
+NET_CARRIER_PATH = "/sys/class/net/eth1/carrier"
+
+def check_network_available() -> bool:
+    try:
+        with open(NET_CARRIER_PATH) as f:
+            return f.read().strip() == "1"
+    except Exception:
+        return False
+```
+
+リクエストごとに判定するため、ネットワークが途中で切断された場合でも次のリクエストから自動的にオフラインモードに切り替わります。
+
+**フォールバック動作**:
+1. ネットワーク断 → 全体オフラインモード
+2. Ollamaへの接続失敗 → ローカルLLMにフォールバック
+3. VOICEVOX失敗 → MeloTTSにフォールバック
+
+---
+
+### 4. LLMをHTTP直接呼び出しに変更
+
+**オリジナル**: StackFlow ZMQ経由でローカルLLMに接続 (パイプライン内部で自動処理)
+```python
+def make_setup_llm(kws_work_id, asr_work_id):
+    ...
+    "input": [kws_work_id, asr_work_id],  # ZMQで自動ルーティング
+```
+
+**変更後**: HTTP (OpenAI互換API) で直接呼び出し
+- **オンライン**: Ollama外部サーバー → SOCKS5プロキシ (`socks5h://localhost:1055`) 経由
+- **オフライン**: ローカルOpenAI互換API (`http://127.0.0.1:8000/v1/`)
+
+これにより、外部の高性能LLMを利用しながら、ネットワーク断時は自動でローカルにフォールバックできます。
+
+---
+
+### 5. TTSをHTTP直接呼び出しに変更
+
+**オリジナル**: MeloTTS英語をZMQ経由で使用 (LLMの出力が自動的にTTSへルーティング)
+```python
+def make_setup_melotts(kws_work_id, llm_work_id):
+    ...
+    "input": [kws_work_id, llm_work_id],  # ZMQ自動ルーティング
+    "model": "melotts-en-default-ax650",  # 英語
+```
+
+**変更後**:
+- **オンライン TTS**: VOICEVOX (HTTP、SOCKS5プロキシ経由) → WAVをffmpegでステレオ48kHz変換 → `aplay`
+- **オフライン TTS**: MeloTTS日本語 (TCP直接推論)
+  - `input: "tts.utf-8"` (TCP直接モード。ZMQ配列では動作しない)
+  - `data` は生のテキスト文字列 (`{"delta":...}` 辞書ではない)
+
+---
+
+### 6. ASR重複出力バグの修正
+
+**オリジナル**: `finish=True` のイベントで `delta` を無条件に追記するため、空の `delta` が来ると最終テキストが欠落することがある。
+
+**変更後**:
+```python
+if obj == "asr.utf-8.stream" and isinstance(data, dict):
+    delta = data.get("delta", "")
+    finish = data.get("finish", False)
+    if delta and not finish:
+        self._asr_text = delta          # 中間結果を保持
+    if finish:
+        if delta:
+            self._asr_text = delta      # finishのdeltaが非空なら更新
+        # delta空の場合は最後の中間結果(_asr_text)をそのまま使用
+```
+
+`finish=True` の `delta` が空の場合、最後の中間結果をフォールバックとして使用します。
+
+---
+
+### 7. スレッド化
+
+**オリジナル**: 全処理をメインスレッドで直列実行。LLM/TTS処理中はKWS/ASRのメッセージを受信できない。
+
+**変更後**:
+- ASR完了後のLLM+TTS呼び出しを別スレッド (`threading.Thread`) で実行
+- `TcpJsonClient.send_json` にロック (`threading.Lock`) を追加してスレッドセーフに
+
+```python
+t = threading.Thread(target=self._call_and_speak, args=(self._asr_text,), daemon=True)
+t.start()
+```
+
+---
+
+### 8. CLIオプションの拡充
+
+**オリジナル**: `--host`, `--port`, `--kws` のみ
+
+**変更後**: 以下を追加
+
+| オプション | デフォルト | 説明 |
+|-----------|----------|------|
+| `--ollama-url` | `$OLLAMA_URL` or `http://localhost:11434` | Ollamaサーバー URL |
+| `--ollama-model` | `dsasai/llama3-elyza-jp-8b` | Ollama使用モデル |
+| `--socks-proxy` | `socks5h://localhost:1055` | Tailscale SOCKS5プロキシ |
+| `--voicevox-url` | `$VOICEVOX_URL` or `http://localhost:50021` | VOICEVOX URL |
+| `--speaker-id` | `2` (四国めたん ノーマル) | VOICEVOX話者ID |
+| `--local-api-url` | `http://127.0.0.1:8000` | ローカルOpenAI互換API |
+| `--local-model` | `qwen2.5-0.5B-Int4-ax650` | オフライン時LLMモデル |
+| `--system-prompt` | 日本語アシスタント指示 | LLMシステムプロンプト |
+
+環境変数 `OLLAMA_URL`, `VOICEVOX_URL` にも対応。`.env.local` を `set -a` で読み込むことで設定できます。
+
+---
+
+### 9. 自動起動スクリプトの追加 (`start_ollama_demo.sh`)
+
+**オリジナル**: `rc.local` から直接 `AI_Pyramid_Demo.py` を呼び出し。
+
+**変更後**: `start_ollama_demo.sh` を経由し、以下の準備を行ってから起動:
+
+1. ES8311オーディオコーデックのリセット
+2. DACボリュームを60%に設定
+3. tailscaled SOCKS5プロキシ (port 1055) が起動するまで待機 (最大60秒)
+4. llm-sys (port 10001) が起動するまで待機 (最大60秒)
+5. `.env.local` を `set -a` で読み込み (全変数をexport)
+6. `AI_Pyramid_Demo_ollama.py` を起動、ログを `/tmp/demo_ollama.log` に出力
+
+---
+
+## 既知の制約・注意事項
+
+| 項目 | 内容 |
+|------|------|
+| ウェイクワード | `"HI M FIVE"` 固定 (NPUモデルに焼き込み済み、変更不可) |
+| オフライン品質 | `qwen2.5-0.5B-Int4-ax650` は0.5Bモデルのため日本語品質に限界あり |
+| SOCKS5プロキシ | Tailscaleのユーザースペースネットワーキング制限により必須 |
+| オーディオデバイス | `aplay -D plughw:0,0` でES8311 (card 0) を明示指定必要。`default` はHDMI (card 2) になる |
+| VOICEVOX WAV変換 | モノラル24kHz → ステレオ48kHz変換に `ffmpeg` が必要 |
