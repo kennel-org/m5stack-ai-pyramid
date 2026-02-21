@@ -307,3 +307,4 @@ aplay -l
 | SOCKS5 proxy | Required due to Tailscale userspace networking constraints |
 | Audio device | `aplay -D plughw:0,0` must be specified explicitly for ES8311 (card 0); `default` maps to HDMI (card 2) |
 | VOICEVOX WAV conversion | `ffmpeg` is required to convert mono 24 kHz → stereo 48 kHz |
+| **Wi-Fi not supported for online detection** | `check_network_available()` checks only the `eth1` carrier state. If the LAN cable is unplugged and only Wi-Fi (`wlan0`) is connected, the script will treat the device as **offline even when Wi-Fi is up**. Script modification is required for Wi-Fi-only operation |

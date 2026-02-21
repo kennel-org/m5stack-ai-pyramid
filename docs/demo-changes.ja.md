@@ -302,3 +302,4 @@ aplay -l
 | SOCKS5プロキシ | Tailscaleのユーザースペースネットワーキング制限により必須 |
 | オーディオデバイス | `aplay -D plughw:0,0` でES8311 (card 0) を明示指定必要。`default` はHDMI (card 2) になる |
 | VOICEVOX WAV変換 | モノラル24kHz → ステレオ48kHz変換に `ffmpeg` が必要 |
+| **ネットワーク判定はWi-Fi非対応** | `check_network_available()` は `eth1` のキャリア状態のみを参照する。LANケーブル未接続・Wi-Fi (`wlan0`) のみの場合、Wi-Fi が有効でも **オフライン判定** になる。Wi-Fi単独運用時はスクリプト修正が必要 |
