@@ -37,6 +37,9 @@ OLLAMA_URL=http://<OLLAMA_SERVER_TAILSCALE_IP>:11434
 VOICEVOX_URL=http://<VOICEVOX_SERVER_TAILSCALE_IP>:50021
 ```
 
+> **Note**: `.env.local` is loaded by `start_ollama_demo.sh` via `set -a && source .env.local`,
+> not by the Python script itself. For manual runs, source the file beforehand.
+
 ### Offline Mode
 
 | Type | Requirement | Notes |
@@ -314,3 +317,5 @@ aplay -l
 | Audio device | `aplay -D plughw:0,0` must be specified explicitly for ES8311 (card 0); `default` maps to HDMI (card 2) |
 | VOICEVOX WAV conversion | `ffmpeg` is required to convert mono 24 kHz → stereo 48 kHz |
 | Network detection interfaces | Online if either `eth1` or `wlan0` has a carrier. Either interface alone is sufficient |
+| HTTP timeouts | SOCKS5 connections (Ollama / VOICEVOX): 120 s; local API direct connections: 30 s |
+| Log content | Full ASR text and LLM responses are logged verbatim to stdout and `/tmp/demo_ollama.log` |

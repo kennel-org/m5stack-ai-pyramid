@@ -31,11 +31,14 @@
 | **環境変数** | `OLLAMA_URL` — OllamaサーバーURL | `/usr/local/m5stack/bin/.env.local` に記載し `set -a` で読み込む |
 | **環境変数** | `VOICEVOX_URL` — VOICEVOXサーバーURL | 同上 |
 
-`.env.local` の最小構成例:
+`.env.local` の最小構成例 (`/usr/local/m5stack/bin/.env.local`):
 ```sh
 OLLAMA_URL=http://<OLLAMA_SERVER_TAILSCALE_IP>:11434
 VOICEVOX_URL=http://<VOICEVOX_SERVER_TAILSCALE_IP>:50021
 ```
+
+> **注意**: `.env.local` はPythonスクリプト自体ではなく、`start_ollama_demo.sh` が
+> `set -a && source .env.local` で読み込む。手動実行時は事前に `source` が必要。
 
 ### オフラインモード
 
@@ -309,3 +312,5 @@ aplay -l
 | オーディオデバイス | `aplay -D plughw:0,0` でES8311 (card 0) を明示指定必要。`default` はHDMI (card 2) になる |
 | VOICEVOX WAV変換 | モノラル24kHz → ステレオ48kHz変換に `ffmpeg` が必要 |
 | ネットワーク判定対象インターフェース | `eth1` または `wlan0` のいずれかに carrier があればオンライン判定。どちらか一方のみの接続でも動作する |
+| HTTPタイムアウト | SOCKS5経由 (Ollama / VOICEVOX): 120秒、ローカルAPI直接接続: 30秒 |
+| ログ記録内容 | ASRテキストとLLM応答全文が stdout および `/tmp/demo_ollama.log` に記録される |
