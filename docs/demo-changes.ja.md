@@ -6,8 +6,14 @@
 > **オリジナルスクリプトの入手先**:
 > `AI_Pyramid_Demo.py` は M5Stack が配布する公式ファームウェアイメージに含まれています。
 > イメージは [AI Pyramid Image Flashing — docs.m5stack.com](https://docs.m5stack.com/en/stackflow/ai_pyramid/image)
-> からダウンロードできます (`.axp` ZIP 内の `rootfs_sparse.ext4` →
-> `/usr/local/m5stack/bin/AI_Pyramid_Demo.py`)。
+> からダウンロードできます。
+>
+> | 項目 | 内容 |
+> |------|------|
+> | ダウンロードページ | https://docs.m5stack.com/en/stackflow/ai_pyramid/image |
+> | 確認済みバージョン | `AI_Pyramid_emmc_ubuntu_rootfs_desktop_V3.6.4` |
+> | 確認日 | 2026-02-21 |
+> | スクリプトのパス | `.axp` ZIP 内 `rootfs_sparse.ext4` → `/usr/local/m5stack/bin/AI_Pyramid_Demo.py` |
 
 ---
 

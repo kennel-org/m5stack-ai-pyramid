@@ -6,9 +6,14 @@ and automatic online/offline switching.
 
 > **Where to find the original script**:
 > `AI_Pyramid_Demo.py` is included in the official firmware image distributed by M5Stack.
-> The image can be downloaded from [AI Pyramid Image Flashing — docs.m5stack.com](https://docs.m5stack.com/en/stackflow/ai_pyramid/image)
-> (inside the `.axp` ZIP as `rootfs_sparse.ext4` →
-> `/usr/local/m5stack/bin/AI_Pyramid_Demo.py`).
+> The image can be downloaded from [AI Pyramid Image Flashing — docs.m5stack.com](https://docs.m5stack.com/en/stackflow/ai_pyramid/image).
+>
+> | Item | Detail |
+> |------|--------|
+> | Download page | https://docs.m5stack.com/en/stackflow/ai_pyramid/image |
+> | Verified version | `AI_Pyramid_emmc_ubuntu_rootfs_desktop_V3.6.4` |
+> | Verified on | 2026-02-21 |
+> | Script path | Inside `.axp` ZIP: `rootfs_sparse.ext4` → `/usr/local/m5stack/bin/AI_Pyramid_Demo.py` |
 
 ---
 
