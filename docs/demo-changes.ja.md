@@ -1,5 +1,7 @@
 # AI_Pyramid_Demo_ollama.py — オリジナルからの変更点
 
+> **Author**: [@kennel_org](https://x.com/kennel_org)
+
 `AI_Pyramid_Demo_ollama.py` は、M5Stack公式サンプル `AI_Pyramid_Demo.py` をベースに、
 日本語対応・外部サービス連携・オンライン/オフライン自動切替を追加した派生スクリプトです。
 
