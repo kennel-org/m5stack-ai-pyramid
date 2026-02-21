@@ -12,7 +12,7 @@ and automatic online/offline switching.
 |------|---------------------------------|------------------------------------------|
 | **Language** | English only | Japanese (both online and offline) |
 | **KWS** | `kws-ax650` NPU | Same |
-| **Wake word** | `"HI PYRAMID"` (changeable via CLI) | `"HI M FIVE"` (baked into NPU model, fixed) |
+| **Wake word** | Code default `"HI PYRAMID"`, but NPU bakes in `"HI M FIVE"` — effective value was always fixed | Code default updated to `"HI M FIVE"` to match reality |
 | **ASR** | `sense-voice-small-10s-ax650` | Same |
 | **LLM (online)** | *(none)* | Ollama external server (via SOCKS5 proxy) |
 | **LLM (offline)** | `qwen2.5-0.5B-Int4-ax650` (StackFlow ZMQ) | `qwen2.5-0.5B-Int4-ax650` (OpenAI-compatible API) |
@@ -25,7 +25,7 @@ and automatic online/offline switching.
 
 ## Change Details
 
-### 1. Wake Word Change
+### 1. Code Default Wake Word Aligned with Reality
 
 **Original**:
 ```python
@@ -33,7 +33,10 @@ def make_setup_kws(kws_text="HI PYRAMID") -> Dict[str, Any]:
     ...
     "kws": kws_text,
 ```
-Changeable via the `--kws` CLI option.
+The `--kws` CLI option allows changing the string, but it has no effect in practice.
+The `kws-ax650` NPU model has `"HI M FIVE"` baked in as its wake word; any text passed
+via the `kws` parameter is silently ignored by the NPU.
+This means even in the original script, the effective wake word was always `"HI M FIVE"`.
 
 **After**:
 ```python
@@ -41,9 +44,8 @@ def make_setup_kws(kws_text="HI M FIVE") -> Dict[str, Any]:
     ...
     "kws": kws_text,
 ```
-Default changed to `"HI M FIVE"`. However, because the `kws-ax650` NPU model has its wake word
-baked in, the text passed via the `kws` parameter is ignored by the NPU. The effective wake word
-is always `"HI M FIVE"`, regardless of what is passed.
+The code default is updated to `"HI M FIVE"` to match the actual NPU behavior.
+The NPU model itself is unchanged.
 
 ---
 
