@@ -129,14 +129,20 @@ This feature does not exist in the original. Network availability is determined 
 state of `eth1`:
 
 ```python
-NET_CARRIER_PATH = "/sys/class/net/eth1/carrier"
+CARRIER_PATHS = [
+    "/sys/class/net/eth1/carrier",
+    "/sys/class/net/wlan0/carrier",
+]
 
 def check_network_available() -> bool:
-    try:
-        with open(NET_CARRIER_PATH) as f:
-            return f.read().strip() == "1"
-    except Exception:
-        return False
+    for path in CARRIER_PATHS:
+        try:
+            with open(path) as f:
+                if f.read().strip() == "1":
+                    return True
+        except Exception:
+            continue
+    return False
 ```
 
 Since the check runs on every request, the system automatically switches to offline mode on the
@@ -307,4 +313,4 @@ aplay -l
 | SOCKS5 proxy | Required due to Tailscale userspace networking constraints |
 | Audio device | `aplay -D plughw:0,0` must be specified explicitly for ES8311 (card 0); `default` maps to HDMI (card 2) |
 | VOICEVOX WAV conversion | `ffmpeg` is required to convert mono 24 kHz → stereo 48 kHz |
-| **Wi-Fi not supported for online detection** | `check_network_available()` checks only the `eth1` carrier state. If the LAN cable is unplugged and only Wi-Fi (`wlan0`) is connected, the script will treat the device as **offline even when Wi-Fi is up**. Script modification is required for Wi-Fi-only operation |
+| Network detection interfaces | Online if either `eth1` or `wlan0` has a carrier. Either interface alone is sufficient |

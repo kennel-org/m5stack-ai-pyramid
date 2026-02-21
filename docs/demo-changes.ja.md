@@ -128,14 +128,20 @@ NPUモデルの動作は変わらない。
 オリジナルには存在しない機能。`eth1` のキャリア状態でネットワーク接続を判定します:
 
 ```python
-NET_CARRIER_PATH = "/sys/class/net/eth1/carrier"
+CARRIER_PATHS = [
+    "/sys/class/net/eth1/carrier",
+    "/sys/class/net/wlan0/carrier",
+]
 
 def check_network_available() -> bool:
-    try:
-        with open(NET_CARRIER_PATH) as f:
-            return f.read().strip() == "1"
-    except Exception:
-        return False
+    for path in CARRIER_PATHS:
+        try:
+            with open(path) as f:
+                if f.read().strip() == "1":
+                    return True
+        except Exception:
+            continue
+    return False
 ```
 
 リクエストごとに判定するため、ネットワークが途中で切断された場合でも次のリクエストから自動的にオフラインモードに切り替わります。
@@ -302,4 +308,4 @@ aplay -l
 | SOCKS5プロキシ | Tailscaleのユーザースペースネットワーキング制限により必須 |
 | オーディオデバイス | `aplay -D plughw:0,0` でES8311 (card 0) を明示指定必要。`default` はHDMI (card 2) になる |
 | VOICEVOX WAV変換 | モノラル24kHz → ステレオ48kHz変換に `ffmpeg` が必要 |
-| **ネットワーク判定はWi-Fi非対応** | `check_network_available()` は `eth1` のキャリア状態のみを参照する。LANケーブル未接続・Wi-Fi (`wlan0`) のみの場合、Wi-Fi が有効でも **オフライン判定** になる。Wi-Fi単独運用時はスクリプト修正が必要 |
+| ネットワーク判定対象インターフェース | `eth1` または `wlan0` のいずれかに carrier があればオンライン判定。どちらか一方のみの接続でも動作する |
