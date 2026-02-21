@@ -3,7 +3,6 @@
 > **参考記事**: タカヲ さん (X: [@mongonta555](https://x.com/mongonta555)) による Zenn 記事
 > [M5Stack AI PyramidでUSB-WiFiを有効にする。(未完成)](https://zenn.dev/mongonta/articles/2f72bc9da2bec7)
 > 本手順は上記記事を基に、クロスコンパイル環境での再現手順を追記・補完したものです。
-> タカヲさん、核心的な情報を公開いただきありがとうございます。
 
 ---
 

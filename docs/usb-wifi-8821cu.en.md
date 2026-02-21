@@ -3,7 +3,6 @@
 > **Reference**: This guide is based on the article by Takao (@mongonta555):
 > [Enabling USB Wi-Fi on M5Stack AI Pyramid (WIP)](https://zenn.dev/mongonta/articles/2f72bc9da2bec7)
 > The cross-compilation workflow described here extends and complements the original article.
-> Huge thanks to Takao-san for sharing those key insights with the community!
 
 ---
 
