@@ -19,6 +19,36 @@ and automatic online/offline switching.
 
 ---
 
+## Prerequisites
+
+### Online Mode
+
+| Type | Requirement | Notes |
+|------|-------------|-------|
+| **External API** | Ollama server with `dsasai/llama3-elyza-jp-8b` (or any model) | Must be reachable via Tailscale |
+| **External API** | VOICEVOX engine (speaker_id=2: Shikoku Metan Normal) | Same |
+| **On-device** | Tailscale in userspace networking mode, SOCKS5 proxy at `localhost:1055` | Required — `/dev/net/tun` is absent on this device |
+| **Env var** | `OLLAMA_URL` — Ollama server URL | Set in `.env.local`, sourced with `set -a` |
+| **Env var** | `VOICEVOX_URL` — VOICEVOX server URL | Same |
+
+### Offline Mode
+
+| Type | Requirement | Notes |
+|------|-------------|-------|
+| **StackFlow** | `llm-sys` (port 10001) | `start_ollama_demo.sh` waits for this |
+| **StackFlow** | `llm-openai-api` (port 8000) — local OpenAI-compatible API | Requires `qwen2.5-0.5B-Int4-ax650` model |
+| **StackFlow** | `llm-melotts` + `melotts-ja-jp-ax650` model | Required for Japanese TTS |
+
+### System Packages and Python Libraries
+
+| Type | Package | Purpose |
+|------|---------|---------|
+| **apt** | `ffmpeg` | Convert VOICEVOX WAV (mono 24 kHz) to stereo 48 kHz |
+| **apt** | `aplay` (`alsa-utils`) | Audio playback |
+| **pip** | `pysocks` | SOCKS5 proxy support for `requests` |
+
+---
+
 ## Pipeline Comparison
 
 | Item | Original (`AI_Pyramid_Demo.py`) | This Script (`AI_Pyramid_Demo_ollama.py`) |

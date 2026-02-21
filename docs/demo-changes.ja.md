@@ -19,6 +19,36 @@
 
 ---
 
+## 前提条件
+
+### オンラインモード
+
+| 種別 | 内容 | 備考 |
+|------|------|------|
+| **外部API** | Ollama サーバー (`dsasai/llama3-elyza-jp-8b` または任意のモデル) | Tailscale ネットワーク上に配置 |
+| **外部API** | VOICEVOX エンジン (speaker_id=2: 四国めたん ノーマル) | 同上 |
+| **デバイス側** | Tailscale (userspace networking モード、SOCKS5 proxy `localhost:1055`) | `/dev/net/tun` 不在のため必須 |
+| **環境変数** | `OLLAMA_URL` — OllamaサーバーURL | `.env.local` に記載し `set -a` で読み込む |
+| **環境変数** | `VOICEVOX_URL` — VOICEVOXサーバーURL | 同上 |
+
+### オフラインモード
+
+| 種別 | 内容 | 備考 |
+|------|------|------|
+| **StackFlow** | `llm-sys` (port 10001) | `start_ollama_demo.sh` が起動を待機 |
+| **StackFlow** | `llm-openai-api` (port 8000) — ローカルOpenAI互換API | `qwen2.5-0.5B-Int4-ax650` モデル必須 |
+| **StackFlow** | `llm-melotts` + `melotts-ja-jp-ax650` モデル | 日本語TTSに必要 |
+
+### システムパッケージ・Pythonライブラリ
+
+| 種別 | パッケージ | 用途 |
+|------|-----------|------|
+| **apt** | `ffmpeg` | VOICEVOX WAV (モノラル24kHz) → ステレオ48kHz変換 |
+| **apt** | `aplay` (`alsa-utils`) | オーディオ再生 |
+| **pip** | `pysocks` | SOCKS5プロキシサポート (`requests` の SOCKS5 拡張) |
+
+---
+
 ## パイプラインの比較
 
 | 項目 | オリジナル (`AI_Pyramid_Demo.py`) | 本スクリプト (`AI_Pyramid_Demo_ollama.py`) |
